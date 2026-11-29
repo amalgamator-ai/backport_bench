@@ -1,0 +1,20 @@
+{
+  "case": "cpython-ftplib",
+  "mode": "commits",
+  "base": "0d28f5e46e151718972dfabd91205444d0037b6d",
+  "reference": "human",
+  "commits": [
+    {
+      "sha": "c88704431ea3248ca769384c13856330976fac1d",
+      "date": "2026-05-18",
+      "subject": "[3.12] gh-87451: Apply CVE-2021-4189 PASV fix to ftplib.ftpcp() (GH-149648) (#149795)"
+    }
+  ],
+  "files": [
+    "Lib/ftplib.py",
+    "Lib/test/test_ftplib.py",
+    "Misc/NEWS.d/next/Security/2026-05-10-18-05-32.gh-issue-87451.XkKB6M.rst"
+  ],
+  "patch_sha256": "4ec5546e2b547536e1025d175a18396ef1e5db7de49db4fdc1677908d26a26f5",
+  "added_lines_sha256": "4caea08628b22bb3490a7990abf0d5d3d04ed961831d119e8e8151683a39729e"
+}

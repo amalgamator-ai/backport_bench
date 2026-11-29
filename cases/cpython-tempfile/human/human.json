@@ -1,0 +1,25 @@
+{
+  "case": "cpython-tempfile",
+  "mode": "commits",
+  "base": "a5d1e3318cbe08e013c7422351da3fc1d6bfa8d7",
+  "reference": "human",
+  "commits": [
+    {
+      "sha": "c39b52d00b42200aaadff679e2fe3f1006d57c58",
+      "date": "2026-10-25",
+      "subject": "[3.12] gh-157579: Fix race condition in the cleanup of `tempfile.TemporaryDirectory` (GH-157580) (GH-158430) (#159074)"
+    }
+  ],
+  "files": [
+    "Doc/library/tempfile.rst",
+    "Lib/os.py",
+    "Lib/shutil.py",
+    "Lib/tempfile.py",
+    "Lib/test/support/__init__.py",
+    "Lib/test/test_shutil.py",
+    "Lib/test/test_tempfile.py",
+    "Misc/NEWS.d/next/Security/2026-08-14-11-55-00.gh-issue-157579.Kq3Vt2.rst"
+  ],
+  "patch_sha256": "439aa88554580ec2e11117f32ddeb73d019fb55fdef15aff2e4ebd69b9fa8c6d",
+  "added_lines_sha256": "d6918ad8169cea6c91fe24f2e1548f1ff910615c1c9022f6af47d80a09c4523b"
+}

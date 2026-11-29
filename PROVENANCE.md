@@ -19,6 +19,18 @@ of `cases/<case>/case.yaml`; nothing is vendored here.
 | valkey | https://github.com/valkey-io/valkey | BSD-3-Clause | fea0b406… | fdc142c6 (8.0) |
 | rsync | https://github.com/RsyncProject/rsync | GPL-3.0-or-later | 859d44fa… | ac47b013, 04338c6b (lts/3.2) |
 | cpython-tarfile | https://github.com/python/cpython | PSF-2.0 | 3612d8f5… | 19de092d (3.12), aa9eb5f7 (3.13), 4633f3f4 (3.11) |
+| rsync-overflow | https://github.com/RsyncProject/rsync | GPL-3.0-or-later | 399c5041… (2026-06-26) | a064b23e (lts/3.2) |
+| rsync-xattr | https://github.com/RsyncProject/rsync | GPL-3.0-or-later | 1d913c64… (2026-06-27) | 44e502f4 (lts/3.2) |
+| rsync-hooks | https://github.com/RsyncProject/rsync | GPL-3.0-or-later | 05bd16a4… (2026-07-25) | a537946a (lts/3.2) |
+| rsync-confine | https://github.com/RsyncProject/rsync | GPL-3.0-or-later | 3ee00e00… (2026-06-21) | 99530d61 (lts/3.2) |
+| valkey-acl-unload | https://github.com/valkey-io/valkey | BSD-3-Clause | 385895a9… (2026-02-17) | 6039f810 (7.2) |
+| valkey-kvstore | https://github.com/valkey-io/valkey | BSD-3-Clause | 2a914aa5… (2025-10-18) | 3f243ff2 (9.0) |
+| valkey-functions | https://github.com/valkey-io/valkey | BSD-3-Clause | b4c93cc9… (2025-10-17) | a3b06e22 (8.1) |
+| containerd-headers | https://github.com/containerd/containerd | Apache-2.0 | 5b3ce725… (2026-06-04) | b5d936dc (release/1.7) |
+| cpython-tempfile | https://github.com/python/cpython | PSF-2.0 | 5c20517a… (2026-09-29) | c39b52d0 (3.12) |
+| cpython-expat | https://github.com/python/cpython | PSF-2.0 | f04bea44… (2025-09-26) | 0e4cd897 (3.12) |
+| cpython-ftplib | https://github.com/python/cpython | PSF-2.0 | eac4fe3b… (2026-05-13) | c8870443 (3.12) |
+| php84-dom | https://github.com/php/php-src | PHP-3.01 | 33a49bb4… (2026-05-18) | a44a529d (PHP-8.4) |
 
 `cases/k8s-143087/tests.patch` is a case-provided regression test (not the
 fix). `cases/k8s-143087/fix.patch` is the public fix diff (PR #143087).

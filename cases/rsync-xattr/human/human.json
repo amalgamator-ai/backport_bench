@@ -1,0 +1,25 @@
+{
+  "case": "rsync-xattr",
+  "mode": "commits",
+  "base": "9bb61092e494397971dd40b1ce2e73829eacf820",
+  "reference": "human",
+  "commits": [
+    {
+      "sha": "44e502f4de42c986439cb51a1d20196da9fa1954",
+      "date": "2026-06-27",
+      "subject": "xattrs/backup: read source metadata through a held fd, not a path"
+    }
+  ],
+  "files": [
+    "acls.c",
+    "backup.c",
+    "flist.c",
+    "generator.c",
+    "hlink.c",
+    "t_stub.c",
+    "util1.c",
+    "xattrs.c"
+  ],
+  "patch_sha256": "5cc279afa9947a7753b6fb0023f234c77c61d9d86059bfe5256795d62bd8a7b9",
+  "added_lines_sha256": "d581c75960ad1281ac08a89afddf883ee6b1645aedae3c111c16ffe93fc35be3"
+}

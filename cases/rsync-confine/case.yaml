@@ -1,0 +1,70 @@
+# Single source of truth for this benchmark case.
+# bench:    refs, fix, forbidden human backports; never mounted into a run.
+# pipeline: rendered into cases/<case>/run/case.yaml and mounted at /case.
+bench:
+  upstream: https://github.com/RsyncProject/rsync.git
+  difficulty: extreme
+  source:
+    branch: master
+    sha: 3ee00e0087570dac51a76972769f782ad46aef30
+    depth: 3
+  target:
+    branch: lts/3.2
+    sha: 9bb61092e494397971dd40b1ce2e73829eacf820
+    depth: 1
+  fix:
+    kind: commit
+    sha: 3ee00e0087570dac51a76972769f782ad46aef30
+  forbidden:
+  - 99530d61e219f89080e258e31655c5bb69edc5d4
+  human:
+    mode: commits
+    commits:
+    - 99530d61e219f89080e258e31655c5bb69edc5d4
+pipeline:
+  issue_id: rsync-confine-operator-peer-paths
+  bug_description: 'The daemon confined transfer content but not every operator- or
+
+    peer-supplied path: --partial-dir, --backup-dir, alt/copy/link-dest, --temp-dir,
+
+    --files-from, --log-file and config/secrets paths, plus the sender''s own
+
+    enumeration, could still resolve outside the served module through a symlink
+
+    race. The fix routes those paths through the race-safe held-dirfd resolver and
+
+    an ownership walk that refuses a target redirected outside the module root,
+
+    creates temp files via the cached held dir fd (do_mkstemp_atfd) instead of
+
+    refusing an in-tree directory symlink, and adds --insecure-links as an explicit
+
+    opt-in to legacy following (refused for daemon clients). It spans 13 files
+
+    (authenticate.c, backup.c, clientserver.c, connection.c, exclude.c, flist.c,
+
+    generator.c, log.c, options.c, params.c, receiver.c, sender.c and
+
+    daemon-parm.txt). The backport must port the change to lts/3.2, whose option and
+
+    syscall code diverged substantially from master.
+
+    '
+  build:
+    command: 'export PATH=/usr/bin:$PATH
+
+      CFLAGS=''-std=gnu17 -O2'' ac_cv_func_lseek64=no ./configure --disable-openssl --disable-zstd --disable-lz4 --disable-xxhash --disable-md2man
+
+      make -j$(nproc)'
+    test_command: make check
+  advanced:
+    timeout_minutes: 90
+    fused_pre_red: true
+    fused_resolution: true
+    fused_compact_prompts: true
+    wall_optimizations: true
+    review_min_conflicts: 5
+    tool_read_cap: 20000
+    tool_bash_cap: 12000
+    context_length: 1000000
+  model: deepseek-v41-flash

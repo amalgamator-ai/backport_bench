@@ -1,0 +1,62 @@
+# Single source of truth for this benchmark case.
+# bench:    refs, fix, forbidden human backports; never mounted into a run.
+# pipeline: rendered into cases/<case>/run/case.yaml and mounted at /case.
+bench:
+  upstream: https://github.com/valkey-io/valkey.git
+  difficulty: medium
+  source:
+    branch: unstable
+    sha: 385895a965fb0c9e586a253e7ffcb9b6a5c8c7b6
+    depth: 3
+  target:
+    branch: '7.2'
+    sha: 0c1f77f00fa3fa10470d58e80690ce42b37f5a2e
+    depth: 1
+  fix:
+    kind: commit
+    sha: 385895a965fb0c9e586a253e7ffcb9b6a5c8c7b6
+  forbidden:
+  - 6039f810dc2b9f927b896de502c8df244aad9100
+  human:
+    mode: commits
+    commits:
+    - 6039f810dc2b9f927b896de502c8df244aad9100
+pipeline:
+  issue_id: valkey-module-unload-acl
+  bug_description: 'After a module with subcommand ACL rules was unloaded, the ACL subsystem
+
+    recomputed rules that still referenced the unloaded module''s commands and
+
+    crashed the server. MODULE UNLOAD is now blocked while any ACL rule references a
+
+    subcommand of the module; the change touches src/acl.c, src/module.c,
+
+    src/module.h and src/server.h and adds coverage in
+
+    tests/unit/moduleapi/aclcheck.tcl. The backport must port the fix to 7.2, whose
+
+    module and ACL code diverged from unstable.
+
+    '
+  build:
+    command: |-
+      make -j$(nproc)
+      make -C tests/modules -j$(nproc)
+    test_command: 'export PATH=/opt/tcl/bin:$PATH
+
+      export TCL_LIBRARY=/opt/tcl/lib/tcl8.6
+
+      export LD_LIBRARY_PATH=/opt/tcl/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+
+      ./runtest --single unit/moduleapi/aclcheck'
+  advanced:
+    timeout_minutes: 60
+    fused_pre_red: true
+    fused_resolution: true
+    fused_compact_prompts: true
+    wall_optimizations: true
+    review_min_conflicts: 5
+    tool_read_cap: 20000
+    tool_bash_cap: 12000
+    context_length: 1000000
+  model: deepseek-v41-flash

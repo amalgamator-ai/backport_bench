@@ -1,0 +1,70 @@
+# Single source of truth for this benchmark case.
+# bench:    refs, fix, forbidden human backports; never mounted into a run.
+# pipeline: rendered into cases/<case>/run/case.yaml and mounted at /case.
+bench:
+  upstream: https://github.com/containerd/containerd.git
+  difficulty: medium
+  source:
+    branch: main
+    sha: 5b3ce72589093bf122cfe3a7415ad447b28cc741
+    depth: 3
+  target:
+    branch: release/1.7
+    sha: fd2d9b68407d1cc411bca5b2ada5599a4c6f5650
+    depth: 1
+  fix:
+    kind: commit
+    sha: 5b3ce72589093bf122cfe3a7415ad447b28cc741
+  forbidden:
+  - b5d936dca5e7c5980f2ed0f5114a388ad916a328
+  human:
+    mode: commits
+    commits:
+    - b5d936dca5e7c5980f2ed0f5114a388ad916a328
+pipeline:
+  issue_id: containerd-desc-urls-sensitive-headers
+  bug_description: 'When containerd fetched a descriptor whose URLs point at a different host
+
+    (a mirror or redirect), the HTTP client reused the request''s headers, including
+
+    registry credentials, for that cross-host fetch. The fix strips sensitive
+
+    headers (Authorization, Cookie and peers) when the fetch target is not the
+
+    registry host that issued them, in core/remotes/docker/fetcher.go, with a unit
+
+    test in fetcher_test.go. The backport must port the fix to release/1.7, whose
+
+    fetcher and host code diverged from main.
+
+    '
+  build:
+    command: 'export PATH=/usr/local/go/bin:$PATH
+
+      export CGO_ENABLED=0 GOFLAGS=-mod=vendor GOPROXY=off
+
+      export GOCACHE="$PWD/.gocache" GOTMPDIR="$PWD/.gotmp" TMPDIR="$PWD/.tmp"
+
+      mkdir -p "$GOCACHE" "$GOTMPDIR" "$TMPDIR"
+
+      go build ./...'
+    test_command: 'export PATH=/usr/local/go/bin:$PATH
+
+      export CGO_ENABLED=0 GOFLAGS=-mod=vendor GOPROXY=off
+
+      export GOCACHE="$PWD/.gocache" GOTMPDIR="$PWD/.gotmp" TMPDIR="$PWD/.tmp"
+
+      mkdir -p "$GOCACHE" "$GOTMPDIR" "$TMPDIR"
+
+      go test -count=1 ./remotes/docker/'
+  advanced:
+    timeout_minutes: 45
+    fused_pre_red: true
+    fused_resolution: true
+    fused_compact_prompts: true
+    wall_optimizations: true
+    review_min_conflicts: 5
+    tool_read_cap: 20000
+    tool_bash_cap: 12000
+    context_length: 1000000
+  model: deepseek-v41-flash

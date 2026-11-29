@@ -1,0 +1,34 @@
+{
+  "case": "valkey-functions",
+  "mode": "commits",
+  "base": "1fbadfe958274de84579830c2ef4652465f100cb",
+  "reference": "human",
+  "commits": [
+    {
+      "sha": "a3b06e229353a26dac48fbdf4b3471452d035fc6",
+      "date": "2025-10-17",
+      "subject": "FUNCTION FLUSH re-create lua VM, fix flush not gc, fix flush async + load crash (#1826)"
+    }
+  ],
+  "files": [
+    "src/db.c",
+    "src/eval.c",
+    "src/functions.c",
+    "src/functions.h",
+    "src/lazyfree.c",
+    "src/lua/engine_lua.c",
+    "src/lua/engine_lua.h",
+    "src/lua/function_lua.c",
+    "src/lua/function_lua.h",
+    "src/replication.c",
+    "src/scripting_engine.c",
+    "src/scripting_engine.h",
+    "src/server.h",
+    "src/valkeymodule.h",
+    "tests/modules/helloscripting.c",
+    "tests/unit/functions.tcl",
+    "tests/unit/moduleapi/scriptingengine.tcl"
+  ],
+  "patch_sha256": "3e36d4d4119d6c6d05e27bd1dd1387879416b782b1dff3a63804c2a9170ebd98",
+  "added_lines_sha256": "3e5a5d5fcac5f6eaf4b029fbd14f55d2c388a79c10dbb9f376996fde93515cea"
+}

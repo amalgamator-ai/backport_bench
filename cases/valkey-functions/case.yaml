@@ -1,0 +1,66 @@
+# Single source of truth for this benchmark case.
+# bench:    refs, fix, forbidden human backports; never mounted into a run.
+# pipeline: rendered into cases/<case>/run/case.yaml and mounted at /case.
+bench:
+  upstream: https://github.com/valkey-io/valkey.git
+  difficulty: extreme
+  source:
+    branch: unstable
+    sha: b4c93cc9c25e08d2da9c12cb7e109a176e3e885c
+    depth: 3
+  target:
+    branch: '8.1'
+    sha: 1fbadfe958274de84579830c2ef4652465f100cb
+    depth: 1
+  fix:
+    kind: commit
+    sha: b4c93cc9c25e08d2da9c12cb7e109a176e3e885c
+  forbidden:
+  - a3b06e229353a26dac48fbdf4b3471452d035fc6
+  human:
+    mode: commits
+    commits:
+    - a3b06e229353a26dac48fbdf4b3471452d035fc6
+pipeline:
+  issue_id: valkey-function-flush-lua-vm
+  bug_description: 'FUNCTION FLUSH did not actually release the Lua engine state: the flush was
+
+    not garbage-collected, the asynchronous flush path and a concurrent FUNCTION
+
+    LOAD could race into a crash, and repeated flush/load cycles leaked VM memory.
+
+    The fix re-creates the Lua VM on flush, frees the engine state correctly on both
+
+    the synchronous and asynchronous paths, and fixes the load-time crash; it spans
+
+    functions.c, eval.c, scripting_engine, the Lua engines, db.c, lazyfree.c,
+
+    replication.c and server.h, with coverage in tests/unit/functions.tcl and
+
+    tests/unit/moduleapi/scriptingengine.tcl. The backport must port the change to
+
+    8.1, whose scripting engine and lazy-free code diverged from unstable.
+
+    '
+  build:
+    command: |-
+      make -j$(nproc)
+      make -C tests/modules -j$(nproc)
+    test_command: 'export PATH=/opt/tcl/bin:$PATH
+
+      export TCL_LIBRARY=/opt/tcl/lib/tcl8.6
+
+      export LD_LIBRARY_PATH=/opt/tcl/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+
+      ./runtest --single unit/functions'
+  advanced:
+    timeout_minutes: 90
+    fused_pre_red: true
+    fused_resolution: true
+    fused_compact_prompts: true
+    wall_optimizations: true
+    review_min_conflicts: 5
+    tool_read_cap: 20000
+    tool_bash_cap: 12000
+    context_length: 1000000
+  model: deepseek-v41-flash

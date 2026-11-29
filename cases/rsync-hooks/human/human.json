@@ -1,0 +1,18 @@
+{
+  "case": "rsync-hooks",
+  "mode": "commits",
+  "base": "9bb61092e494397971dd40b1ce2e73829eacf820",
+  "reference": "human",
+  "commits": [
+    {
+      "sha": "a537946aff9fa36231fcd00a7edba614489ecebd",
+      "date": "2026-08-02",
+      "subject": "daemon: refuse peer values holding shell syntax in shell hooks"
+    }
+  ],
+  "files": [
+    "loadparm.c"
+  ],
+  "patch_sha256": "7e8c7ea64bba6b895a9cd78e86bc0b743144c1521545c0aee97c56c82edf5a77",
+  "added_lines_sha256": "48736b81ba135fc6880d1969f5e97490b806aeb8cde52c95a76a3617050fa9c8"
+}

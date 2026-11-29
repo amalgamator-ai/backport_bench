@@ -1,0 +1,21 @@
+{
+  "case": "valkey-acl-unload",
+  "mode": "commits",
+  "base": "0c1f77f00fa3fa10470d58e80690ce42b37f5a2e",
+  "reference": "human",
+  "commits": [
+    {
+      "sha": "6039f810dc2b9f927b896de502c8df244aad9100",
+      "date": "2026-02-18",
+      "subject": "[BUG][issue-2797] Block module unload when ACL references module subcommands (#3160)"
+    }
+  ],
+  "files": [
+    "src/acl.c",
+    "src/module.c",
+    "src/server.h",
+    "tests/unit/moduleapi/aclcheck.tcl"
+  ],
+  "patch_sha256": "bab435ea268401727331838650a6bcd8f1ac181de23de9ea16d61ee0c511ef85",
+  "added_lines_sha256": "0f792788e51bc01599c67691c0d64bd2cdbe1921cb6f52772b02797169e52562"
+}

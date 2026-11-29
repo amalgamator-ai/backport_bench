@@ -1,0 +1,19 @@
+{
+  "case": "containerd-headers",
+  "mode": "commits",
+  "base": "fd2d9b68407d1cc411bca5b2ada5599a4c6f5650",
+  "reference": "human",
+  "commits": [
+    {
+      "sha": "b5d936dca5e7c5980f2ed0f5114a388ad916a328",
+      "date": "2026-06-04",
+      "subject": "core/remotes/docker: strip sensitive headers on desc.urls fetch"
+    }
+  ],
+  "files": [
+    "remotes/docker/fetcher.go",
+    "remotes/docker/fetcher_test.go"
+  ],
+  "patch_sha256": "020939b9dd10554305bb00066365c28040587e58b0c8754e92806f307cbe3e9b",
+  "added_lines_sha256": "45e1d311a83645d35d44938ab46d5b8d662490632b8eb478427ed815b59c1778"
+}

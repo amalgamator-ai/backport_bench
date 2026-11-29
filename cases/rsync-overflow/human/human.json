@@ -1,0 +1,20 @@
+{
+  "case": "rsync-overflow",
+  "mode": "commits",
+  "base": "9bb61092e494397971dd40b1ce2e73829eacf820",
+  "reference": "human",
+  "commits": [
+    {
+      "sha": "a064b23eb78666730f21f986a6200ba08559cfe5",
+      "date": "2026-06-26",
+      "subject": "hashtable, flist: fix integer overflows in size computations"
+    }
+  ],
+  "files": [
+    "flist.c",
+    "hashtable.c",
+    "rsync.h"
+  ],
+  "patch_sha256": "9592f90564ab7df6bcd0ede5cbd633a14435e3ce8efe844c6a777672cf7b1346",
+  "added_lines_sha256": "0b8c7bbd555b1c2cac54ba0c7226d1cc233abf45295acc74a80c3c496f3f3321"
+}
