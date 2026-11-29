@@ -231,7 +231,19 @@ they do not modify the project under test or the files the tests compare.
 | golang-crypto | golang.org/x/crypto v0.33.0 | medium | SSH KEX queue cap, Go modules from a pinned cache |
 | valkey | Valkey 8.0 | medium | malformed-zipmap RESTORE fix, vendored C deps |
 | rsync | rsync 3.2 LTS | hard | two-commit daemon TOCTOU backport, full test suite |
+| rsync-overflow | rsync 3.2 LTS | easy | 32-bit flist slot-array overflow, full test suite |
+| rsync-hooks | rsync 3.2 LTS | medium | daemon hook shell-quoting fix, adapted `testsuite/*.test` tests |
+| rsync-xattr | rsync 3.2 LTS | hard | source-side xattr/ACL confinement through a held fd, `testsuite/` and `t_*` harness |
+| rsync-confine | rsync 3.2 LTS | hard | operator/peer path confinement across the daemon, full test suite |
 | cpython-tarfile | CPython 3.12 | extreme | four-CVE tarfile filter/repath backport, three test modules |
+| cpython-tempfile | CPython 3.12 | medium | `TemporaryDirectory` cleanup race, regrtest module |
+| cpython-expat | CPython 3.12 | medium | CVE-2025-59375 allocation amplification, C extension tests |
+| cpython-ftplib | CPython 3.12 | easy | PASV SSRF through `ftpcp()`, unittest module |
+| valkey-acl-unload | Valkey 7.2 | easy | ACL rules after module unload, Tcl unit tests |
+| valkey-kvstore | Valkey 9.0 | easy | slot-import key accounting, Tcl unit tests |
+| valkey-functions | Valkey 8.1 | easy | `FUNCTION FLUSH` Lua VM release, Tcl unit tests |
+| containerd-headers | containerd 1.7 | medium | credential headers on cross-host URL fetch, vendored Go tests |
+| php84-dom | PHP 8.4 | medium | DOM XPath UAF via foreign-document nodes, `.phpt` tests |
 
 ### Images
 
