@@ -1,0 +1,22 @@
+{
+  "case": "php84-dom",
+  "mode": "commits",
+  "base": "f6852befa34b1107da57d26ead79e575ccd73e2a",
+  "reference": "human",
+  "commits": [
+    {
+      "sha": "a44a529d266b0152d90553582875a77445b43233",
+      "date": "2026-10-23",
+      "subject": "Fix GH-22554: ext/dom: UAF with XPath callback returning foreign-doc node"
+    }
+  ],
+  "files": [
+    "NEWS",
+    "ext/dom/tests/gh22077.phpt",
+    "ext/dom/tests/gh22554.phpt",
+    "ext/dom/tests/xpath_php_function_foreign_doc.phpt",
+    "ext/dom/xpath.c"
+  ],
+  "patch_sha256": "6b83f3135c3907f41b0c10ccc66db7d157bb5aa24255f63a1d5a8a39231bac99",
+  "added_lines_sha256": "cc44059976db5a670631c8240237ab9058916a7c291ac143b8c46ae00a9bb472"
+}

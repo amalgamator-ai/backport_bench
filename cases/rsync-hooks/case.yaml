@@ -1,0 +1,64 @@
+# Single source of truth for this benchmark case.
+# bench:    refs, fix, forbidden human backports; never mounted into a run.
+# pipeline: rendered into cases/<case>/run/case.yaml and mounted at /case.
+bench:
+  upstream: https://github.com/RsyncProject/rsync.git
+  difficulty: medium
+  source:
+    branch: master
+    sha: 05bd16a469f089c73d4a54a9bdbce816029f5fe9
+    depth: 3
+  target:
+    branch: lts/3.2
+    sha: 9bb61092e494397971dd40b1ce2e73829eacf820
+    depth: 1
+  fix:
+    kind: commit
+    sha: 05bd16a469f089c73d4a54a9bdbce816029f5fe9
+  forbidden:
+  - a537946aff9fa36231fcd00a7edba614489ecebd
+  human:
+    mode: commits
+    commits:
+    - a537946aff9fa36231fcd00a7edba614489ecebd
+pipeline:
+  issue_id: rsync-daemon-hook-shell-syntax
+  bug_description: 'Context-aware quoting is only correct for one level of shell parsing. A
+
+    daemon hook may re-parse a substituted %RSYNC_*% value in a nested shell (for
+
+    example `pre-xfer exec = sh -c ''printf %s %RSYNC_USER_NAME% >out''`), so an
+
+    authenticated peer''s username still reaches the inner shell as syntax however
+
+    carefully it was escaped. The fix refuses a %RSYNC_*% value substituted into a
+
+    shell-executed hook (early exec, name converter, pre-/post-xfer exec) when it
+
+    contains shell syntax, in loadparm.c, and adds three regression tests under
+
+    testsuite/ (metachar refusal, RSYNC_* shell escape, single-quote injection).
+
+    The backport must port the fix to lts/3.2, whose daemon parameter handling
+
+    diverged from master.
+
+    '
+  build:
+    command: 'export PATH=/usr/bin:$PATH
+
+      CFLAGS=''-std=gnu17 -O2'' ac_cv_func_lseek64=no ./configure --disable-openssl --disable-zstd --disable-lz4 --disable-xxhash --disable-md2man
+
+      make -j$(nproc)'
+    test_command: make check
+  advanced:
+    timeout_minutes: 60
+    fused_pre_red: true
+    fused_resolution: true
+    fused_compact_prompts: true
+    wall_optimizations: true
+    review_min_conflicts: 5
+    tool_read_cap: 20000
+    tool_bash_cap: 12000
+    context_length: 1000000
+  model: deepseek-v41-flash

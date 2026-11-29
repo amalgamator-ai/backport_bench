@@ -1,0 +1,62 @@
+# Single source of truth for this benchmark case.
+# bench:    refs, fix, forbidden human backports; never mounted into a run.
+# pipeline: rendered into cases/<case>/run/case.yaml and mounted at /case.
+bench:
+  upstream: https://github.com/valkey-io/valkey.git
+  difficulty: medium
+  source:
+    branch: unstable
+    sha: 2a914aa5214d166572e82689d33277a6fe2f1cdf
+    depth: 3
+  target:
+    branch: '9.0'
+    sha: 937976c0531f7b698018d3cc133eb7f44cb3ec20
+    depth: 1
+  fix:
+    kind: commit
+    sha: 2a914aa5214d166572e82689d33277a6fe2f1cdf
+  forbidden:
+  - 3f243ff2a790105ded43d37a4f0d0c29f7eb4585
+  human:
+    mode: commits
+    commits:
+    - 3f243ff2a790105ded43d37a4f0d0c29f7eb4585
+pipeline:
+  issue_id: valkey-kvstore-bit-accounting
+  bug_description: 'A duplicated setSlotImportingStateInAllDbs call after a completed slot
+
+    import doubled the key count in the kvstore, so DBSIZE reported an incorrect
+
+    sum and BIT accounting could corrupt and eventually crash the server. The fix
+
+    calls the helper once (in finishSlotMigrationJob), makes it idempotent by
+
+    checking whether the importing-hashtable delete was a no-op, and covers the case
+
+    in tests/unit/cluster/cluster-migrateslots.tcl. The backport must port the fix
+
+    to 9.0, whose cluster-migration and kvstore code diverged from unstable.
+
+    '
+  build:
+    command: |-
+      make -j$(nproc)
+      make -C tests/modules -j$(nproc)
+    test_command: 'export PATH=/opt/tcl/bin:$PATH
+
+      export TCL_LIBRARY=/opt/tcl/lib/tcl8.6
+
+      export LD_LIBRARY_PATH=/opt/tcl/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+
+      ./runtest --single unit/cluster/cluster-migrateslots'
+  advanced:
+    timeout_minutes: 60
+    fused_pre_red: true
+    fused_resolution: true
+    fused_compact_prompts: true
+    wall_optimizations: true
+    review_min_conflicts: 5
+    tool_read_cap: 20000
+    tool_bash_cap: 12000
+    context_length: 1000000
+  model: deepseek-v41-flash

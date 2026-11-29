@@ -1,0 +1,58 @@
+# Single source of truth for this benchmark case.
+# bench:    refs, fix, forbidden human backports; never mounted into a run.
+# pipeline: rendered into cases/<case>/run/case.yaml and mounted at /case.
+bench:
+  upstream: https://github.com/python/cpython.git
+  difficulty: medium
+  source:
+    branch: main
+    sha: eac4fe3b2c77693790a5ef7dfab127c1fee81bf9
+    depth: 3
+  target:
+    branch: '3.12'
+    sha: 0d28f5e46e151718972dfabd91205444d0037b6d
+    depth: 1
+  fix:
+    kind: commit
+    sha: eac4fe3b2c77693790a5ef7dfab127c1fee81bf9
+  forbidden:
+  - c88704431ea3248ca769384c13856330976fac1d
+  human:
+    mode: commits
+    commits:
+    - c88704431ea3248ca769384c13856330976fac1d
+pipeline:
+  issue_id: cpython-ftplib-pasv-ssrf
+  bug_description: 'CVE-2021-4189''s PASV fix was applied only to FTP.makepasv(); ftplib.ftpcp()
+
+    called parse227() directly and passed the source server''s self-reported PASV
+
+    IPv4 address to the target server''s PORT command. A malicious source FTP server
+
+    could thereby redirect the target server''s data connection to an arbitrary
+
+    host:port (SSRF). ftpcp() now uses the source server''s actual peer address,
+
+    honoring the existing trust_server_pasv_ipv4_address opt-out, the same as
+
+    makepasv(). Tests live in Lib/test/test_ftplib.py. The backport must port the
+
+    fix to 3.12, whose ftplib code diverged from main.
+
+    '
+  build:
+    command: './configure --with-ensurepip=no
+
+      make -j$(nproc)'
+    test_command: ./python -m test test_ftplib
+  advanced:
+    timeout_minutes: 90
+    fused_pre_red: true
+    fused_resolution: true
+    fused_compact_prompts: true
+    wall_optimizations: true
+    review_min_conflicts: 5
+    tool_read_cap: 20000
+    tool_bash_cap: 12000
+    context_length: 1000000
+  model: deepseek-v41-flash

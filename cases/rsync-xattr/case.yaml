@@ -1,0 +1,65 @@
+# Single source of truth for this benchmark case.
+# bench:    refs, fix, forbidden human backports; never mounted into a run.
+# pipeline: rendered into cases/<case>/run/case.yaml and mounted at /case.
+bench:
+  upstream: https://github.com/RsyncProject/rsync.git
+  difficulty: hard
+  source:
+    branch: master
+    sha: 1d913c6453fb7aa7b4f218261282df1e1dc5b9a1
+    depth: 3
+  target:
+    branch: lts/3.2
+    sha: 9bb61092e494397971dd40b1ce2e73829eacf820
+    depth: 1
+  fix:
+    kind: commit
+    sha: 1d913c6453fb7aa7b4f218261282df1e1dc5b9a1
+  forbidden:
+  - 44e502f4de42c986439cb51a1d20196da9fa1954
+  human:
+    mode: commits
+    commits:
+    - 44e502f4de42c986439cb51a1d20196da9fa1954
+pipeline:
+  issue_id: rsync-xattr-source-held-fd
+  bug_description: 'The hardened receiver confined the destination side of an xattr/ACL copy
+
+    (fsetxattr/acl_set_fd through a held O_NOFOLLOW fd) but still read the SOURCE
+
+    side by path: copy_xattrs() listed and read source xattrs by path, and
+
+    make_backup() cached the backed-up file''s ACL/xattrs by path. A local module
+
+    writer could race the source/basis parent to a symlink after the confined
+
+    content/stat open and before that path-based metadata read, so out-of-module
+
+    xattrs and ACLs were copied onto an in-module file. The fix reads source
+
+    metadata through the held fd across xattrs.c, acls.c, backup.c, flist.c,
+
+    hlink.c and util1.c. The backport must port the fix to lts/3.2, whose xattr and
+
+    backup code diverged from master.
+
+    '
+  build:
+    command: 'export PATH=/usr/bin:$PATH
+
+      CFLAGS=''-std=gnu17 -O2'' ac_cv_func_lseek64=no ./configure --disable-openssl --disable-zstd --disable-lz4 --disable-xxhash --disable-md2man
+
+      make -j$(nproc)'
+    test_command: make check
+  advanced:
+    timeout_minutes: 60
+    fused_pre_red: true
+    fused_resolution: true
+    fused_compact_prompts: true
+    wall_optimizations: true
+    review_min_conflicts: 5
+    cache_test_results: true
+    tool_read_cap: 20000
+    tool_bash_cap: 12000
+    context_length: 1000000
+  model: deepseek-v41-flash

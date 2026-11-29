@@ -1,0 +1,58 @@
+# Single source of truth for this benchmark case.
+# bench:    refs, fix, forbidden human backports; never mounted into a run.
+# pipeline: rendered into cases/<case>/run/case.yaml and mounted at /case.
+bench:
+  upstream: https://github.com/python/cpython.git
+  difficulty: hard
+  source:
+    branch: main
+    sha: 5c20517a4fc56683efe63a7751020db9573f538d
+    depth: 3
+  target:
+    branch: '3.12'
+    sha: a5d1e3318cbe08e013c7422351da3fc1d6bfa8d7
+    depth: 1
+  fix:
+    kind: commit
+    sha: 5c20517a4fc56683efe63a7751020db9573f538d
+  forbidden:
+  - c39b52d00b42200aaadff679e2fe3f1006d57c58
+  human:
+    mode: commits
+    commits:
+    - c39b52d00b42200aaadff679e2fe3f1006d57c58
+pipeline:
+  issue_id: cpython-tempfile-cleanup-race
+  bug_description: 'tempfile.TemporaryDirectory''s cleanup could race: the finalizer and a
+
+    concurrent creation or cleanup of the same name could remove or reuse a
+
+    directory that another object had just created, and the internal state was not
+
+    synchronized with cleanup after fork/exit. The fix hardens the cleanup path in
+
+    Lib/tempfile.py and its interaction with shutil.rmtree''s onerror handling, and
+
+    adds regression coverage in Lib/test/test_tempfile.py and
+
+    Lib/test/test_shutil.py (gh-157579). The backport must port the fix to 3.12,
+
+    whose tempfile/shutil code diverged from main.
+
+    '
+  build:
+    command: './configure --with-ensurepip=no
+
+      make -j$(nproc)'
+    test_command: ./python -m test test_tempfile test_shutil
+  advanced:
+    timeout_minutes: 90
+    fused_pre_red: true
+    fused_resolution: true
+    fused_compact_prompts: true
+    wall_optimizations: true
+    review_min_conflicts: 5
+    tool_read_cap: 20000
+    tool_bash_cap: 12000
+    context_length: 1000000
+  model: deepseek-v41-flash

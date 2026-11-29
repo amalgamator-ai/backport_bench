@@ -1,0 +1,20 @@
+{
+  "case": "valkey-kvstore",
+  "mode": "commits",
+  "base": "937976c0531f7b698018d3cc133eb7f44cb3ec20",
+  "reference": "human",
+  "commits": [
+    {
+      "sha": "3f243ff2a790105ded43d37a4f0d0c29f7eb4585",
+      "date": "2025-10-18",
+      "subject": "Fix incorrect kvstore size and BIT accounting after completed migration (#2749)"
+    }
+  ],
+  "files": [
+    "src/cluster_migrateslots.c",
+    "src/kvstore.c",
+    "tests/unit/cluster/cluster-migrateslots.tcl"
+  ],
+  "patch_sha256": "6093cdecfb45cb949b9bb8e1d048ab527475b01975e5ebe0380c1806af0bd003",
+  "added_lines_sha256": "51edcecffff9d3012d976daa3211d0949db4b85e4116e35c65ff35f7b43b9df3"
+}

@@ -1,0 +1,30 @@
+{
+  "case": "rsync-confine",
+  "mode": "commits",
+  "base": "9bb61092e494397971dd40b1ce2e73829eacf820",
+  "reference": "human",
+  "commits": [
+    {
+      "sha": "99530d61e219f89080e258e31655c5bb69edc5d4",
+      "date": "2026-06-21",
+      "subject": "confine operator- and peer-supplied paths to the served module"
+    }
+  ],
+  "files": [
+    "authenticate.c",
+    "backup.c",
+    "clientserver.c",
+    "connection.c",
+    "daemon-parm.txt",
+    "exclude.c",
+    "flist.c",
+    "generator.c",
+    "log.c",
+    "options.c",
+    "params.c",
+    "receiver.c",
+    "sender.c"
+  ],
+  "patch_sha256": "663d62b9777a957f40c7f886b1387c859b41ae2d008291eeb7f5b969ea3e40fe",
+  "added_lines_sha256": "451a6cd7b6cdf40558a33f690a642933736079ee55a7d075f8dc5ff8113b16f0"
+}

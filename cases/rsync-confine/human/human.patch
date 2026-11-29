@@ -1,0 +1,609 @@
+# human backport 99530d61e219f89080e258e31655c5bb69edc5d4 (2026-06-21) confine operator- and peer-supplied paths to the served module
+diff --git a/authenticate.c b/authenticate.c
+index b4f34a2f..68a59e50 100644
+--- a/authenticate.c
++++ b/authenticate.c
+@@ -118,7 +118,7 @@ static const char *check_secret(int module, const char *user, const char *group,
+ 	if (!fname || !*fname)
+ 		return "no secrets file";
+ 	{
+-		int fd = safe_open_no_attacker_symlinks(fname, O_RDONLY, 0);
++		int fd = open_no_attacker_symlinks(fname, O_RDONLY, 0);
+ 		if (fd < 0)
+ 			return "no secrets file";
+ 		fh = fdopen(fd, "r");
+@@ -204,7 +204,7 @@ static const char *getpassf(const char *filename)
+ 		 * (e.g. shadow hashes) to a malicious daemon; the do_stat()
+ 		 * other-access check runs on the target mode and passes 0640
+ 		 * root:shadow.  Refuse symlinks not owned by uid 0 or our euid. */
+-		if ((fd = safe_open_no_attacker_symlinks(filename, O_RDONLY, 0)) < 0) {
++		if ((fd = open_no_attacker_symlinks(filename, O_RDONLY, 0)) < 0) {
+ 			rsyserr(FERROR, errno, "could not open password file %s", filename);
+ 			exit_cleanup(RERR_SYNTAX);
+ 		}
+diff --git a/backup.c b/backup.c
+index ae8cb49e..fde11cc9 100644
+--- a/backup.c
++++ b/backup.c
+@@ -30,6 +30,7 @@ extern int preserve_links;
+ extern int safe_symlinks;
+ extern int backup_dir_len;
+ extern unsigned int backup_dir_remainder;
++extern int operator_path_resolve;
+ extern char backup_dir_buf[MAXPATHLEN];
+ extern char *backup_suffix;
+ extern char *backup_dir;
+@@ -223,7 +224,7 @@ static inline int link_or_rename(const char *from, const char *to,
+ /* Hard-link, rename, or copy an item to the backup name.  Returns 0 for
+  * failure, 1 if item was moved, 2 if item was duplicated or hard linked
+  * into backup area, or 3 if item doesn't exist or isn't a regular file. */
+-int make_backup(const char *fname, BOOL prefer_rename)
++static int make_backup_inner(const char *fname, BOOL prefer_rename)
+ {
+ 	stat_x sx;
+ 	struct file_struct *file;
+@@ -353,3 +354,17 @@ int make_backup(const char *fname, BOOL prefer_rename)
+ 		rprintf(FINFO, "backed up %s to %s\n", fname, buf);
+ 	return ret;
+ }
++
++int make_backup(const char *fname, BOOL prefer_rename)
++{
++	int ret;
++	/* The --backup-dir is an operator-supplied path: resolve it (and the
++	 * tail/rename beneath it) with the ownership walk so a foreign-owned
++	 * symlink component is refused while the operator's own is followed --
++	 * absolute and relative alike.  --insecure-links / "insecure links ="
++	 * restores legacy following. */
++	operator_path_resolve = 1;
++	ret = make_backup_inner(fname, prefer_rename);
++	operator_path_resolve = 0;
++	return ret;
++}
+diff --git a/clientserver.c b/clientserver.c
+index 5a5caf3b..2477fd25 100644
+--- a/clientserver.c
++++ b/clientserver.c
+@@ -167,7 +167,7 @@ static int exchange_protocols(int f_in, int f_out, char *buf, size_t bufsiz, int
+ 			/* 'motd file = PATH': motd content is sent to every client, so
+ 			 * a planted symlink would leak the target's bytes.  Refuse
+ 			 * symlinks not owned by uid 0 or our euid. */
+-			int motd_fd = safe_open_no_attacker_symlinks(motd, O_RDONLY, 0);
++			int motd_fd = open_no_attacker_symlinks(motd, O_RDONLY, 0);
+ 			FILE *f = motd_fd >= 0 ? fdopen(motd_fd, "r") : NULL;
+ 			if (!f && motd_fd >= 0) close(motd_fd);
+ 			while (f && !feof(f)) {
+@@ -280,7 +280,7 @@ int start_inband_exchange(int f_in, int f_out, const char *user, int argc, char
+ 		STRUCT_STAT st;
+ 		/* --early-input-file=PATH: refuse symlinks not owned by uid 0 or
+ 		 * our euid anywhere in the path. */
+-		int ei_fd = safe_open_no_attacker_symlinks(early_input_file, O_RDONLY, 0);
++		int ei_fd = open_no_attacker_symlinks(early_input_file, O_RDONLY, 0);
+ 		FILE *f = ei_fd >= 0 ? fdopen(ei_fd, "rb") : NULL;
+ 		if (!f && ei_fd >= 0) close(ei_fd);
+ 		if (!f || do_fstat(fileno(f), &st) < 0) {
+diff --git a/connection.c b/connection.c
+index c8f29c30..a5ca19f3 100644
+--- a/connection.c
++++ b/connection.c
+@@ -32,7 +32,7 @@ int claim_connection(char *fname, int max_connections)
+ 
+ 	/* 'lock file = PATH': refuse symlinks not owned by uid 0 or our euid so
+ 	 * a planted parent can't redirect the root daemon's O_CREAT open. */
+-	if ((fd = safe_open_no_attacker_symlinks(fname, O_RDWR|O_CREAT, 0600)) < 0)
++	if ((fd = open_no_attacker_symlinks(fname, O_RDWR|O_CREAT, 0600)) < 0)
+ 		return 0;
+ 
+ 	/* Find a free spot. */
+diff --git a/daemon-parm.txt b/daemon-parm.txt
+index 5c98ccc1..0aed93d8 100644
+--- a/daemon-parm.txt
++++ b/daemon-parm.txt
+@@ -56,6 +56,7 @@ BOOL	fake_super		False
+ BOOL	forward_lookup		True
+ BOOL	ignore_errors		False
+ BOOL	ignore_nonreadable	False
++BOOL	insecure_links		False
+ BOOL	list			True
+ BOOL	read_only		True
+ BOOL	reverse_lookup		True
+diff --git a/exclude.c b/exclude.c
+index 3e874955..307fd4e9 100644
+--- a/exclude.c
++++ b/exclude.c
+@@ -1528,8 +1528,14 @@ void parse_filter_file(filter_rule_list *listp, const char *fname, const filter_
+ 				return;
+ 			}
+ 			fp = fopen(line, "rb");
+-		} else
+-			fp = fopen(fname, "rb");
++		} else {
++			open_path = fname;
++		fd = open_no_attacker_symlinks(open_path, O_RDONLY, 0);
++		if (fd < 0)
++			fp = NULL;
++		else if (!(fp = fdopen(fd, "rb")))
++			close(fd);
++		}
+ 	} else
+ 		fp = stdin;
+ 
+diff --git a/flist.c b/flist.c
+index 65e0c8fe..13b78bb6 100644
+--- a/flist.c
++++ b/flist.c
+@@ -69,6 +69,7 @@ extern int non_perishable_cnt;
+ extern int prune_empty_dirs;
+ extern int copy_links;
+ extern int copy_unsafe_links;
++extern int insecure_links;
+ extern int protocol_version;
+ extern int sanitize_paths;
+ extern int munge_symlinks;
+@@ -2014,8 +2015,8 @@ static void send_directory(int f, struct file_list *flist, char *fbuf, int len,
+ 	 *     operator's own tree, so they keep the legacy opendir().
+ 	 * f >= 0 is the sender's outgoing scan; get_dirlist() passes f < 0 and keeps
+ 	 * the legacy opendir(). */
+-	if (f >= 0 && (secure_relpath_active()
+-		    || !(copy_links || copy_unsafe_links || copy_dirlinks)))
++	if (f >= 0 && !symlink_optout_allowed() && (secure_relpath_active()
++		    || !(copy_links || copy_unsafe_links || copy_dirlinks || insecure_links)))
+ 		d = secure_opendir(fbuf);
+ 	else
+ 		d = opendir(fbuf);
+diff --git a/generator.c b/generator.c
+index a4cdb806..28af43ab 100644
+--- a/generator.c
++++ b/generator.c
+@@ -29,6 +29,7 @@ extern int do_xfers;
+ extern int stdout_format_has_i;
+ extern int logfile_format_has_i;
+ extern int am_root;
++extern int operator_path_resolve;
+ extern int am_server;
+ extern int am_daemon;
+ extern int inc_recurse;
+@@ -952,6 +953,31 @@ static int basis_link_stat(const char *path, STRUCT_STAT *stp)
+ {
+ 	extern int am_chrooted;
+ 	extern unsigned int module_dirlen;
++#if defined AT_FDCWD && defined O_NOFOLLOW && defined O_DIRECTORY
++	/* The basis dir (--link-dest/--compare-dest/--copy-dest) is an operator-
++	 * supplied path.  For a non-daemon receiver, resolve it with the ownership
++	 * walk: a symlink component owned by uid 0 or the euid (the operator's own
++	 * basis dir, e.g. --link-dest=/var/backups) is followed, a foreign-owned one
++	 * is refused -- absolute and relative alike.  Refusing it makes the basis
++	 * look absent, so the file transfers normally instead of being read/linked/
++	 * skipped through an attacker's symlink.  --insecure-links restores legacy
++	 * following; a daemon keeps its stronger confinement (chroot / secure
++	 * resolver) below.  Only when am_root >= 0: link_stat_at() omits the
++	 * fake-super %stat xattr that link_stat() folds in, so --fake-super keeps
++	 * the plain path (a lower-severity, non-root basis lookup). */
++	if (!am_daemon && am_root >= 0 && !symlink_optout_allowed()) {
++		const char *leaf;
++		int dfd = owner_walk_parent(path, &leaf);
++		int r, e;
++		if (dfd < 0)
++			return -1;
++		r = link_stat_at(dfd, leaf, stp, 0);
++		e = errno;
++		close(dfd);
++		errno = e;
++		return r;
++	}
++#endif
+ 	if (am_daemon && am_chrooted && module_dirlen && path[0] != '/') {
+ 		const char *slash = strrchr(path, '/');
+ 		if (slash) {
+@@ -1029,7 +1055,20 @@ static int try_dests_reg(struct file_struct *file, char *fname, int ndx,
+ 		}
+ #ifdef SUPPORT_HARD_LINKS
+ 		if (alt_dest_type == LINK_DEST) {
+-			if (!hard_link_one(file, fname, cmpbuf, 1))
++			/* For a NON-daemon receiver the basis dir is an operator path:
++			 * resolve the link source via the ownership walk so a foreign-owned
++			 * symlink raced in after the basis_link_stat() check is still
++			 * refused (matching basis_link_stat's !am_daemon gate).  A daemon
++			 * keeps its stronger module-anchored confinement (do_link_at's
++			 * secure_relpath_active path) -- the ownership walk would follow an
++			 * operator-owned symlink out of the module. */
++			int hlok, op = !am_daemon;
++			if (op)
++				operator_path_resolve = 1;
++			hlok = hard_link_one(file, fname, cmpbuf, 1);
++			if (op)
++				operator_path_resolve = 0;
++			if (!hlok)
+ 				goto try_a_copy;
+ 			if (atimes_ndx)
+ 				set_file_attrs(fname, file, sxp, NULL, 0);
+@@ -1058,6 +1097,13 @@ static int try_dests_reg(struct file_struct *file, char *fname, int ndx,
+ #ifdef SUPPORT_HARD_LINKS
+ 	  try_a_copy: /* Copy the file locally. */
+ #endif
++		/* NB: the copy-dest basis read is deliberately NOT routed through the
++		 * ownership walk: copy_altdest_file()->copy_file() also opens the dest
++		 * and copies xattrs through a held O_NOFOLLOW fd, and forcing
++		 * operator_path_resolve across that re-opens the copy_xattrs parent-
++		 * symlink race (copy-xattrs-symlink-race).  basis_link_stat() already
++		 * refuses a foreign-owned basis symlink, closing the static escape; the
++		 * post-stat race on an absolute copy-dest basis is a documented residual. */
+ 		if (!dry_run && copy_altdest_file(cmpbuf, fname, file) < 0) {
+ 			if (find_exact_for_existing) /* Can get here via hard-link failure */
+ 				goto got_nothing_for_ya;
+@@ -1926,7 +1972,12 @@ static void recv_generator(char *fname, struct file_struct *file, int ndx,
+ 		;
+ 	else if (quick_check_ok(FT_REG, fnamecmp, file, &sx.st)) {
+ 		if (partialptr) {
++			/* The --partial-dir basis is an operator/peer path: unlink it
++			 * through the exclude-aware ownership walk so a symlinked
++			 * partial-dir can't delete a file in an excluded subtree. */
++			operator_path_resolve = 1;
+ 			do_unlink_at(partialptr);
++			operator_path_resolve = 0;
+ 			handle_partial_dir(partialptr, PDIR_DELETE);
+ 		}
+ 		set_file_attrs(fname, file, &sx, NULL, maybe_ATTRS_REPORT | maybe_ATTRS_ACCURATE_TIME);
+@@ -1965,15 +2016,26 @@ static void recv_generator(char *fname, struct file_struct *file, int ndx,
+ 
+ 	if (read_batch || whole_file) {
+ 		if (inplace && make_backups > 0 && fnamecmp_type == FNAMECMP_FNAME) {
+-			if (!(backupptr = get_backup_name(fname)))
++			/* The --backup-dir (backupptr) is an operator path; this in-place
++			 * backup bypasses make_backup(), so set operator_path_resolve here
++			 * too -- get_backup_name() (make_path) and copy_file() then resolve
++			 * it with the ownership walk instead of following any symlink. */
++			operator_path_resolve = 1;
++			if (!(backupptr = get_backup_name(fname))) {
++				operator_path_resolve = 0;
+ 				goto cleanup;
+-			if (!(back_file = make_file(fname, NULL, NULL, 0, NO_FILTERS)))
++			}
++			if (!(back_file = make_file(fname, NULL, NULL, 0, NO_FILTERS))) {
++				operator_path_resolve = 0;
+ 				goto pretend_missing;
++			}
+ 			if (copy_file(fname, backupptr, -1, back_file->mode) < 0) {
++				operator_path_resolve = 0;
+ 				unmake_file(back_file);
+ 				back_file = NULL;
+ 				goto cleanup;
+ 			}
++			operator_path_resolve = 0;
+ 		}
+ 		goto notify_others;
+ 	}
+@@ -2001,13 +2063,19 @@ static void recv_generator(char *fname, struct file_struct *file, int ndx,
+ 	}
+ 
+ 	if (inplace && make_backups > 0 && fnamecmp_type == FNAMECMP_FNAME) {
++		/* Operator --backup-dir, bypassing make_backup(): resolve get_backup_name()
++		 * (make_path), the unlink and the create with the ownership walk. */
++		operator_path_resolve = 1;
+ 		if (!(backupptr = get_backup_name(fname))) {
++			operator_path_resolve = 0;
+ 			goto cleanup;
+ 		}
+ 		if (!(back_file = make_file(fname, NULL, NULL, 0, NO_FILTERS))) {
++			operator_path_resolve = 0;
+ 			goto pretend_missing;
+ 		}
+ 		if (robust_unlink(backupptr) && errno != ENOENT) {
++			operator_path_resolve = 0;
+ 			rsyserr(FERROR_XFER, errno, "unlink %s",
+ 				full_fname(backupptr));
+ 			unmake_file(back_file);
+@@ -2015,11 +2083,13 @@ static void recv_generator(char *fname, struct file_struct *file, int ndx,
+ 			goto cleanup;
+ 		}
+ 		if ((f_copy = do_open_at(backupptr, O_WRONLY | O_CREAT | O_TRUNC | O_EXCL, 0600)) < 0) {
++			operator_path_resolve = 0;
+ 			rsyserr(FERROR_XFER, errno, "open %s", full_fname(backupptr));
+ 			unmake_file(back_file);
+ 			back_file = NULL;
+ 			goto cleanup;
+ 		}
++		operator_path_resolve = 0;
+ 		fnamecmp_type = FNAMECMP_BACKUP;
+ 	}
+ 
+diff --git a/log.c b/log.c
+index 482153b4..4dea929a 100644
+--- a/log.c
++++ b/log.c
+@@ -157,7 +157,7 @@ static void logfile_open(void)
+ 	 * attacker-writable dirs; a planted symlink could redirect root's log
+ 	 * into e.g. /root/.ssh/authorized_keys.  Refuse symlinks not owned by
+ 	 * uid 0 or our euid. */
+-	int fd = safe_open_no_attacker_symlinks(logfile_name,
++	int fd = open_no_attacker_symlinks(logfile_name,
+ 						O_WRONLY | O_APPEND | O_CREAT, 0644);
+ 	logfile_fp = fd >= 0 ? fdopen(fd, "a") : NULL;
+ 	if (!logfile_fp && fd >= 0)
+diff --git a/options.c b/options.c
+index d46ae35a..898cc753 100644
+--- a/options.c
++++ b/options.c
+@@ -125,6 +125,7 @@ int connect_timeout = 0;
+ int keep_partial = 0;
+ int safe_symlinks = 0;
+ int copy_unsafe_links = 0;
++int insecure_links = 0;
+ int munge_symlinks = 0;
+ int use_secure_symlinks = 0;
+ int size_only = 0;
+@@ -680,6 +681,8 @@ static struct poptOption long_options[] = {
+   {"copy-links",      'L', POPT_ARG_NONE,   &copy_links, 0, 0, 0 },
+   {"copy-unsafe-links",0,  POPT_ARG_NONE,   &copy_unsafe_links, 0, 0, 0 },
+   {"safe-links",       0,  POPT_ARG_NONE,   &safe_symlinks, 0, 0, 0 },
++  {"insecure-links",   0,  POPT_ARG_VAL,    &insecure_links, 1, 0, 0 },
++  {"no-insecure-links",0,  POPT_ARG_VAL,    &insecure_links, 0, 0, 0 },
+   {"munge-links",      0,  POPT_ARG_VAL,    &munge_symlinks, 1, 0, 0 },
+   {"no-munge-links",   0,  POPT_ARG_VAL,    &munge_symlinks, 0, 0, 0 },
+   {"copy-dirlinks",   'k', POPT_ARG_NONE,   &copy_dirlinks, 0, 0, 0 },
+@@ -1004,6 +1007,11 @@ static void set_refuse_options(void)
+ 			parse_one_refuse_match(0, "iconv", list_end);
+ #endif
+ 		parse_one_refuse_match(0, "log-file*", list_end);
++		/* A client must never disable the daemon's symlink confinement:
++		 * --insecure-links is a local-only flag, so the daemon hard-refuses it
++		 * (dropping the connection).  The daemon's own opt-out is the
++		 * "insecure links" module parameter, not this flag. */
++		parse_one_refuse_match(0, "insecure-links", list_end);
+ 	}
+ 
+ #ifndef SUPPORT_ATIMES
+@@ -2505,7 +2513,10 @@ int parse_arguments(int *argc_p, const char ***argv_p)
+ 				if (check_filter(&daemon_filter_list, FLOG, dir, 0) < 0)
+ 					goto options_rejected;
+ 			}
+-			filesfrom_fd = open(files_from, O_RDONLY|O_BINARY);
++			/* Operator-supplied path that may transit attacker-writable
++			 * parents; refuse symlinks not owned by uid 0 or our euid,
++			 * as for --exclude-from/--include-from/--filter in exclude.c. */
++			filesfrom_fd = open_no_attacker_symlinks(files_from, O_RDONLY|O_BINARY, 0);
+ 			if (filesfrom_fd < 0) {
+ 				snprintf(err_buf, sizeof err_buf,
+ 					"failed to open files-from file %s: %s\n",
+diff --git a/params.c b/params.c
+index 11217a3d..933db7cb 100644
+--- a/params.c
++++ b/params.c
+@@ -583,7 +583,7 @@ static FILE *OpenConfFile( char *FileName )
+   /* rsyncd.conf path (--config or default): a planted symlink could redirect
+    * the daemon's config read.  Refuse symlinks not owned by uid 0 or euid. */
+   {
+-    int cfg_fd = safe_open_no_attacker_symlinks( FileName, O_RDONLY, 0 );
++    int cfg_fd = open_no_attacker_symlinks( FileName, O_RDONLY, 0 );
+     OpenedFile = cfg_fd >= 0 ? fdopen( cfg_fd, "r" ) : NULL;
+     if( !OpenedFile && cfg_fd >= 0 )
+       close( cfg_fd );
+diff --git a/receiver.c b/receiver.c
+index 28b12389..ae9d08e6 100644
+--- a/receiver.c
++++ b/receiver.c
+@@ -71,6 +71,7 @@ extern int fuzzy_basis;
+ extern struct name_num_item *xfer_sum_nni;
+ extern int xfer_sum_len;
+ extern int use_secure_symlinks;
++extern int operator_path_resolve;
+ 
+ static struct bitbag *delayed_bits = NULL;
+ static int phase = 0, redoing = 0;
+@@ -102,13 +103,36 @@ static int secure_basis_open(const char *basedir, const char *relpath, int flags
+ 	extern int am_daemon, am_chrooted;
+ 	extern unsigned int module_dirlen;
+ 
+-	/* The confined resolver is only needed for the sanitizing daemon
+-	 * (am_daemon && !am_chrooted, i.e. use_secure_symlinks).  Local /
+-	 * remote-shell mode has no module boundary, and "use chroot = yes" makes
+-	 * the kernel root the boundary, so there an alt-dest basis like
+-	 * --link-dest=../01 must resolve against the cwd as a bare open did before
+-	 * the hardening (confining it would reject the legitimate sibling "..",
+-	 * #915). */
++	/* A peer-supplied --partial-dir basis/staging path (operator_path_resolve set
++	 * by recv_files) may be absolute (module_dir-prefixed on a non-chroot daemon)
++	 * and traverse a symlink the secure_relative_open path can't confine: resolve
++	 * it with the ownership walk, which follows a uid0/euid-owned symlink but
++	 * refuses a foreign one AND (via abspath_excluded_by_module) refuses a target
++	 * the module's exclude hides -- closing the partial-dir exclude bypass. */
++	if (operator_path_resolve) {
++		char fullpath[MAXPATHLEN];
++		const char *p = relpath;
++		if (basedir) {
++			if (pathjoin(fullpath, sizeof fullpath, basedir, relpath) >= sizeof fullpath) {
++				errno = ENAMETOOLONG;
++				return -1;
++			}
++			p = fullpath;
++		}
++		return open_no_attacker_symlinks(p, flags, mode);
++	}
++
++	/* The confined resolver is needed for the sanitizing daemon
++	 * (am_daemon && !am_chrooted) and for a /./ inner-module chroot
++	 * (am_chrooted && module_dirlen) -- in the latter the kernel chroot confines
++	 * only the outer path, so a peer-chosen alt-dest basis index (fnamecmp_type)
++	 * could otherwise reach an outside-inner-module file through a symlinked
++	 * parent.  Local / remote-shell mode has no module boundary, and a plain
++	 * "use chroot = yes" makes the kernel root the boundary, so there an alt-dest
++	 * basis like --link-dest=../01 must resolve against the cwd as a bare open did
++	 * before the hardening (confining it would reject the legitimate sibling
++	 * "..", #915).  The re-anchoring in secure_relative_open() covers the
++	 * in-module ".." climb for the inner-module case too. */
+ 	if (!am_daemon || (am_chrooted && !module_dirlen)) {
+ 		if (basedir) {
+ 			char fullpath[MAXPATHLEN];
+@@ -275,11 +299,23 @@ int open_tmpfile(char *fnametmp, const char *fname, struct file_struct *file)
+ 	 * access to ensure that there is no race condition.  They will be
+ 	 * correctly updated after the right owner and group info is set.
+ 	 * (Thanks to snabb@epipe.fi for pointing this out.) */
+-	/* When use_secure_symlinks is on (non-chroot daemon with munge_symlinks),
+-	 * use secure_mkstemp to prevent symlink race attacks on parent directories. */
+-	if (use_secure_symlinks)
+-		fd = secure_mkstemp(fnametmp, (file->mode|added_perms) & INITACCESSPERMS);
+-	else
++	/* For any non-chrooted receiver (secure_relpath_active()), create the
++	 * temp file securely so a parent-symlink race can't redirect it.  When
++	 * the temp lives in the entry's own dir (the common case, no --temp-dir)
++	 * use the cached held dir fd; otherwise fall back to secure_mkstemp.  An
++	 * operator-supplied --temp-dir (tmpdir) gets the ownership-walk resolver
++	 * (it may legitimately point outside the tree); the deep-entry-dir fallback,
++	 * when the held-dirfd cache declines, gets the strict transfer-path one. */
++	if (secure_relpath_active()) {
++		int dfd = held_dfd_for(fnametmp, file);
++		if (dfd >= 0) {
++			char *slash = strrchr(fnametmp, '/');
++			fd = do_mkstemp_atfd(dfd, slash ? slash + 1 : fnametmp,
++					     (file->mode|added_perms) & INITACCESSPERMS);
++		} else
++			fd = secure_mkstemp(fnametmp, (file->mode|added_perms) & INITACCESSPERMS,
++					    tmpdir != NULL);
++	} else
+ 		fd = do_mkstemp(fnametmp, (file->mode|added_perms) & INITACCESSPERMS);
+ 
+ #if 0
+@@ -400,6 +436,12 @@ static int receive_data(int f_in, char *fname_r, int fd_r, OFF_T size_r,
+ 					i, big_num(offset));
+ 			}
+ 
++			if (offset + i > total_size) {
++				rprintf(FERROR, "received more data than file length %s [%s]\n",
++					big_num(total_size), who_am_i());
++				exit_cleanup(RERR_PROTOCOL);
++			}
++
+ 			stats.literal_data += i;
+ 			cleanup_got_literal = 1;
+ 
+@@ -422,6 +464,12 @@ static int receive_data(int f_in, char *fname_r, int fd_r, OFF_T size_r,
+ 		if (i == (int)sum.count-1 && sum.remainder != 0)
+ 			len = sum.remainder;
+ 
++		if (offset + len > total_size) {
++			rprintf(FERROR, "received more data than file length %s [%s]\n",
++				big_num(total_size), who_am_i());
++			exit_cleanup(RERR_PROTOCOL);
++		}
++
+ 		stats.matched_data += len;
+ 
+ 		/* A block match can only be honored if we actually mapped the
+@@ -527,8 +575,15 @@ static void handle_delayed_updates(char *local_name)
+ 					partialptr, fname);
+ 			}
+ 			/* We don't use robust_rename() here because the
+-			 * partial-dir must be on the same drive. */
+-			if (do_rename_at(partialptr, fname) < 0) {
++			 * partial-dir must be on the same drive.  Resolve the
++			 * --partial-dir source through the exclude-aware ownership
++			 * walk so a symlinked partial-dir can't move a file out of
++			 * an excluded subtree. */
++			int rret;
++			operator_path_resolve = 1;
++			rret = do_rename_at(partialptr, fname);
++			operator_path_resolve = 0;
++			if (rret < 0) {
+ 				rsyserr(FERROR_XFER, errno,
+ 					"rename failed for %s (from %s)",
+ 					full_fname(fname), partialptr);
+@@ -887,8 +942,16 @@ int recv_files(int f_in, int f_out, char *local_name)
+ 			if (!basedir && (bdfd = held_dfd_for(fnamecmp, file)) >= 0) {
+ 				const char *slash = strrchr(fnamecmp, '/');
+ 				fd1 = do_open_atfd(bdfd, slash ? slash + 1 : fnamecmp, O_RDONLY, 0);
+-			} else
++			} else {
++				/* A --partial-dir basis is an operator/peer path: resolve it with
++				 * the exclude-aware ownership walk so a symlinked partial-dir
++				 * can't read (and feed back as delta) a file in an excluded
++				 * subtree. */
++				if (fnamecmp_type == FNAMECMP_PARTIAL_DIR)
++					operator_path_resolve = 1;
+ 				fd1 = secure_basis_open(basedir, fnamecmp, O_RDONLY, 0);
++				operator_path_resolve = 0;
++			}
+ 		}
+ 
+ 		if (fd1 == -1 && protocol_version < 29) {
+@@ -978,10 +1041,16 @@ int recv_files(int f_in, int f_out, char *local_name)
+ 			 * use secure open to prevent symlink race attacks where an
+ 			 * attacker could switch a directory to a symlink between
+ 			 * path validation and file open. */
+-			if (use_secure_symlinks)
++			/* one_inplace stages into the operator/peer --partial-dir path:
++			 * resolve it with the ownership walk (exclude-aware) so it can't be
++			 * redirected through a symlink into an excluded subtree. */
++			if (one_inplace)
++				operator_path_resolve = 1;
++			if (secure_relpath_active())
+ 				fd2 = secure_basis_open(NULL, fnametmp, O_WRONLY|O_CREAT, 0600);
+ 			else
+ 				fd2 = do_open(fnametmp, O_WRONLY|O_CREAT, 0600);
++			operator_path_resolve = 0;
+ #ifdef linux
+ 			if (fd2 == -1 && errno == EACCES) {
+ 				/* Maybe the error was due to protected_regular setting? */
+@@ -1039,8 +1108,14 @@ int recv_files(int f_in, int f_out, char *local_name)
+ 			if (!finish_transfer(fname, fnametmp, fnamecmp, partialptr, file, recv_ok, 1))
+ 				recv_ok = -1;
+ 			else if (fnamecmp == partialptr) {
+-				if (!one_inplace)
++				if (!one_inplace) {
++					/* Unlink the consumed --partial-dir basis through the
++					 * exclude-aware ownership walk (a symlinked partial-dir
++					 * must not delete a file in an excluded subtree). */
++					operator_path_resolve = 1;
+ 					do_unlink_at(partialptr);
++					operator_path_resolve = 0;
++				}
+ 				handle_partial_dir(partialptr, PDIR_DELETE);
+ 			}
+ 		} else if (keep_partial && partialptr && (!one_inplace || delay_updates)) {
+diff --git a/sender.c b/sender.c
+index 0242c644..5f9a9ecf 100644
+--- a/sender.c
++++ b/sender.c
+@@ -36,6 +36,7 @@ extern int csum_length;
+ extern int append_mode;
+ extern int copy_links;
+ extern int copy_unsafe_links;
++extern int insecure_links;
+ extern int copy_dirlinks;
+ extern int open_noatime;
+ extern int io_error;
+@@ -434,7 +435,13 @@ void send_files(int f_in, int f_out)
+ 			exit_cleanup(RERR_PROTOCOL);
+ 		}
+ 
+-		if (use_secure_symlinks) {
++		if (symlink_optout_allowed()) {
++			/* Module opted out of symlink confinement ("insecure links =
++			 * yes", admin-only) -- or a non-daemon --insecure-links: legacy
++			 * unconfined open, restoring the pre-hardening content read
++			 * (re-opening the escape for that module; documented). */
++			fd = do_open_checklinks(fname);
++		} else if (use_secure_symlinks) {
+ 			/* Open from module root to prevent TOCTOU race where
+ 			 * change_pathname's chdir follows a directory symlink.
+ 			 * Reconstruct the full path relative to module_dir
+@@ -456,10 +463,19 @@ void send_files(int f_in, int f_out)
+ 			relp = secure_path;
+ 			while (*relp == '/')
+ 				relp++;
+-			if (copy_links || copy_unsafe_links || copy_dirlinks)
++			if (copy_links || copy_unsafe_links || copy_dirlinks || insecure_links)
+ 				fd = sender_open_copylinks_confined(module_dir, relp);
+ 			else
+ 				fd = secure_relative_open(module_dir, relp, O_RDONLY | O_NOFOLLOW, 0);
++		} else if (fname[0] != '/' && !copy_links && !copy_unsafe_links && !copy_dirlinks && !insecure_links) {
++			/* Default symlink handling (no -L/--copy-unsafe-links/-k follow):
++			 * the scan recorded this as a regular file under a real-directory
++			 * parent.  Open it confined beneath the transfer root that
++			 * change_pathname() chdir'd into, so a parent raced into a symlink
++			 * after the scan isn't followed out of the tree, and O_NOFOLLOW
++			 * refuses a raced leaf symlink.  A symlink-following mode keeps the
++			 * legacy open below. */
++			fd = secure_relative_open(NULL, fname, O_RDONLY | O_NOFOLLOW, 0);
+ 		} else {
+ 			fd = do_open_checklinks(fname);
+ 		}

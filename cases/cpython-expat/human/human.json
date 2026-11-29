@@ -1,0 +1,24 @@
+{
+  "case": "cpython-expat",
+  "mode": "commits",
+  "base": "d849cf5fec76947865370a41baba8934c581cdb2",
+  "reference": "human",
+  "commits": [
+    {
+      "sha": "0e4cd897811651d896c5be9beec803b506131c7c",
+      "date": "2025-12-17",
+      "subject": "[3.12] gh-90949: add Expat API to prevent XML deadly allocations (CVE-2025-59375) (GH-139234) (#139527)"
+    }
+  ],
+  "files": [
+    "Doc/library/pyexpat.rst",
+    "Include/pyexpat.h",
+    "Lib/test/test_pyexpat.py",
+    "Misc/NEWS.d/next/Library/2025-09-22-14-40-11.gh-issue-90949.UM35nb.rst",
+    "Modules/clinic/pyexpat.c.h",
+    "Modules/expat/pyexpatns.h",
+    "Modules/pyexpat.c"
+  ],
+  "patch_sha256": "3a7167482b1478a28e5f9eca45be201a60a41f815f7b382fe0887f904bb4e993",
+  "added_lines_sha256": "310fbca7c9f00bce9c8f75071675240888b4ce79d5923f2c64851a43815872a4"
+}

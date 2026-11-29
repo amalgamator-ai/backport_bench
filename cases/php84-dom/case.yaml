@@ -1,0 +1,64 @@
+# Single source of truth for this benchmark case.
+# bench:    refs, fix, forbidden human backports; never mounted into a run.
+# pipeline: rendered into cases/<case>/run/case.yaml and mounted at /case.
+bench:
+  upstream: https://github.com/php/php-src.git
+  difficulty: hard
+  source:
+    branch: master
+    sha: 33a49bb4d390ad901ba900683a399363ce4e32fe
+    depth: 3
+  target:
+    branch: PHP-8.4
+    sha: f6852befa34b1107da57d26ead79e575ccd73e2a
+    depth: 1
+  fix:
+    kind: commit
+    sha: 33a49bb4d390ad901ba900683a399363ce4e32fe
+  forbidden:
+  - a44a529d266b0152d90553582875a77445b43233
+  human:
+    mode: commits
+    commits:
+    - a44a529d266b0152d90553582875a77445b43233
+pipeline:
+  issue_id: php-dom-xpath-uaf-gh22077
+  bug_description: 'ext/dom''s XPath integration called back into userland XPath functions while
+
+    holding a pointer into a DOM node that the callback could free or replace, so a
+
+    custom XPath function returning a node from another document (or freeing the
+
+    current one) left the engine with a dangling node: a use-after-free reachable
+
+    from PHP code (GH-22077). The fix keeps the node alive across the callback in
+
+    ext/dom/xpath.c and adds the regression test ext/dom/tests/gh22077.phpt. The
+
+    backport must port the fix to PHP-8.4, whose XPath and DOM internals diverged
+
+    from master.
+
+    '
+  build:
+    command: 'export PATH=/usr/bin:$PATH
+
+      export CFLAGS=-std=gnu11
+
+      ([ -f configure ] || ./buildconf --force)
+
+      ./configure --disable-all --enable-cli --enable-dom --with-libxml
+
+      make -j$(nproc)'
+    test_command: make test TESTS='ext/dom/tests/gh22077.phpt'
+  advanced:
+    timeout_minutes: 60
+    fused_pre_red: true
+    fused_resolution: true
+    fused_compact_prompts: true
+    wall_optimizations: true
+    review_min_conflicts: 5
+    tool_read_cap: 20000
+    tool_bash_cap: 12000
+    context_length: 1000000
+  model: deepseek-v41-flash
