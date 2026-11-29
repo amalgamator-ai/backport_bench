@@ -76,7 +76,9 @@ def patch_blocks(text: str) -> dict[str, str]:
         if line.startswith("diff --git "):
             match = re.search(r" b/(\S+)", line)
             current = match.group(1) if match else line.strip()
-            blocks[current] = []
+            # A candidate patch can carry several commits; keep every hunk for
+            # a path instead of letting the last commit replace earlier ones.
+            blocks.setdefault(current, [])
         elif current is not None:
             blocks[current].append(line)
     return {path: "".join(lines) for path, lines in blocks.items()}
