@@ -31,14 +31,10 @@ pipeline:
     test_command: export PATH=/usr/local/go/bin:$PATH; export CGO_ENABLED=0 GOFLAGS=-mod=vendor GOPROXY=off; export GOCACHE="$(dirname "$PWD")/.gocache" GOTMPDIR="$(dirname "$PWD")/.gotmp" TMPDIR="$(dirname "$PWD")/.tmp"; mkdir -p "$GOCACHE" "$GOTMPDIR" "$TMPDIR"; go test -count=1 ./cmd/kubeadm/app/phases/upgrade ./cmd/kubeadm/app/util
   model: deepseek-v41-flash
   advanced:
+    profile: quick
     context_length: 1000000
     timeout_minutes: 180
     max_build_test_retries: 3
     max_resolution_retries: 3
-    fused_pre_red: true
-    fused_resolution: true
-    fused_compact_prompts: true
-    wall_optimizations: true
-    review_min_conflicts: 5
     tool_read_cap: 20000
     tool_bash_cap: 12000

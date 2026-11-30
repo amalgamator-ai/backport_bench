@@ -41,14 +41,10 @@ pipeline:
     test_command: export PATH=/usr/local/go/bin:$PATH; export CGO_ENABLED=1 GOFLAGS=-mod=vendor GOPROXY=off; export GOCACHE="$PWD/.gocache" GOTMPDIR="$PWD/.gotmp" TMPDIR="$PWD/.tmp"; mkdir -p "$GOCACHE" "$GOTMPDIR" "$TMPDIR"; go test -tags 'urfave_cli_no_docs' -count=1 ./internal/pathrs -run '^TestIsLexicallyInRoot$' && go test -tags 'urfave_cli_no_docs' -count=1 ./libcontainer/utils && go test -tags 'urfave_cli_no_docs' -count=1 ./libcontainer/internal/userns
   model: deepseek-v41-flash
   advanced:
+    profile: quick
     context_length: 1000000
     timeout_minutes: 90
     max_build_test_retries: 3
     max_resolution_retries: 1
-    fused_resolution: true
-    fused_pre_red: true
-    fused_compact_prompts: true
-    wall_optimizations: true
-    review_min_conflicts: 5
     tool_read_cap: 20000
     tool_bash_cap: 12000
