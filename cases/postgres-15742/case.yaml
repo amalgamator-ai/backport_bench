@@ -28,14 +28,10 @@ pipeline:
     test_command: export PATH=/usr/bin:$PATH; export BISON_PKGDATADIR=/usr/share/bison; export M4=/usr/bin/m4; make -C contrib/fuzzystrmatch check
   model: deepseek-v41-flash
   advanced:
+    profile: quick
     context_length: 1000000
     max_build_test_retries: 3
     timeout_minutes: 120
     max_resolution_retries: 3
-    fused_pre_red: true
-    fused_resolution: true
-    fused_compact_prompts: true
-    wall_optimizations: true
-    review_min_conflicts: 5
     tool_read_cap: 20000
     tool_bash_cap: 12000

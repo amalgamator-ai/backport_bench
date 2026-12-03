@@ -29,14 +29,10 @@ pipeline:
     test_command: export PATH=/usr/local/go/bin:$PATH; export CGO_ENABLED=0 GOFLAGS=-mod=vendor GOPROXY=off; export GOCACHE="$PWD/.gocache" GOTMPDIR="$PWD/.gotmp" TMPDIR="$PWD/.tmp"; mkdir -p "$GOCACHE" "$GOTMPDIR" "$TMPDIR"; go test -count=1 . -run '^TestWithImageConfigLabels$' && go test -count=1 ./pkg/cri/server -run '^TestBuildLabels$' && go test -count=1 ./pkg/cri/sbserver -run '^TestBuildLabels$' && go test -count=1 ./pkg/cri/sbserver/podsandbox -run '^TestBuildLabels$'
   model: deepseek-v41-flash
   advanced:
+    profile: quick
     context_length: 1000000
     timeout_minutes: 30
     max_build_test_retries: 3
     max_resolution_retries: 1
-    fused_resolution: true
-    fused_pre_red: true
-    fused_compact_prompts: true
-    wall_optimizations: true
-    review_min_conflicts: 5
     tool_read_cap: 20000
     tool_bash_cap: 12000

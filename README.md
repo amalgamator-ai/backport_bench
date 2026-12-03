@@ -269,8 +269,9 @@ when building the two bases.
    source/target SHA, fix kind, optional `target.upstream_branch`, `forbidden`
    human-backport SHAs and `human: {mode: commits|none}`) and a `pipeline:`
    section (issue id, description, build/test commands using image paths only,
-   advanced flags). Do not repeat repository, branch or fix fields there —
-   they are derived.
+   advanced flags). Benchmark cases select the `quick` amalgamator behaviour
+   profile (`advanced.profile: quick`) and only override values that differ.
+   Do not repeat repository, branch or fix fields there — they are derived.
 3. Add `cases/<name>/check-prereqs.sh` (runs inside the image; exit non-zero
    and print `missing: ...` when a tool is absent).
 4. Add `cases/<name>/Containerfile` (`FROM localhost/bench-tools:1` or

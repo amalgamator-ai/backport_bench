@@ -30,12 +30,8 @@ pipeline:
     test_command: |
       cd build && rm -f malloc/tst-malloc-too-large && make -C . subdirs=malloc tests -k CFLAGS-tst-malloc-too-large.c=-O0 > tests.log 2>&1; ./testrun.sh malloc/tst-malloc-too-large
   advanced:
+    profile: quick
     timeout_minutes: 90
-    fused_pre_red: true
-    fused_resolution: true
-    fused_compact_prompts: true
-    wall_optimizations: true
-    review_min_conflicts: 5
     tool_read_cap: 20000
     tool_bash_cap: 12000
     context_length: 1000000
